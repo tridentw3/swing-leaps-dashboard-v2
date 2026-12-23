@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swing LEAPS Dashboard V2 — REF Confluence</title>
+<meta name="description" content="V2: zero-tuning symmetric REF Confluence swing-low / swing-high detector with anchored walk-forward validation, LEAPS economics and an 8-driver swing-suitability score. Not investment advice.">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#667085;--line:#e3e7ee;--good:#12805c;--goodbg:#e3f6ee;--watch:#a15c00;--watchbg:#fff1d6;--risk:#b42318;--riskbg:#fde7e5;--buy:#12805c;--sell:#b42318;--acc:#2f5fd0}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+header{background:#101828;color:#fff;padding:12px 20px;display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+header h1{font-size:18px;margin:0}header .sub{color:#a6b0c3;font-size:12px}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-left:auto;align-items:center}
+nav a{color:#d0d7e6;padding:6px 12px;border-radius:6px;font-weight:600}
+nav a.on{background:#2f5fd0;color:#fff;text-decoration:none}
+nav input{padding:6px 10px;border-radius:6px;border:1px solid #344054;background:#1d2939;color:#fff;width:130px}
+.banner{background:#fff8e1;border-bottom:1px solid #f1dc9b;color:#6b4e00;padding:6px 20px;font-size:12px}
+main{max-width:1500px;margin:0 auto;padding:16px 20px 60px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 14px}
+.tabs button{border:1px solid var(--line);background:#fff;padding:7px 14px;border-radius:20px;cursor:pointer;font-weight:600;color:var(--mut)}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.tabs .n{opacity:.7;font-weight:400;margin-left:4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+@media(max-width:1000px){.grid3{grid-template-columns:1fr}}
+.col h3{margin:0 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+.col.buy h3{color:var(--buy)}.col.sell h3{color:var(--sell)}.col.hold h3{color:var(--mut)}
+.sig{border:1px solid var(--line);border-radius:8px;padding:9px 11px;margin-bottom:8px;background:#fff}
+.sig.buy{border-left:4px solid var(--buy)}.sig.sell{border-left:4px solid var(--sell)}
+.sig .t{font-weight:700;font-size:15px}.sig .meta{color:var(--mut);font-size:12.5px;margin-top:3px}
+.badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.b-Good{background:var(--goodbg);color:var(--good)}.b-Watch{background:var(--watchbg);color:var(--watch)}.b-Risky{background:var(--riskbg);color:var(--risk)}
+.chip{display:inline-block;padding:1px 7px;border-radius:10px;font-size:11px;background:#eef0f4;color:#475467;margin:2px 3px 0 0}
+.chip.warn{background:var(--riskbg);color:var(--risk)}.chip.ok{background:var(--goodbg);color:var(--good)}.chip.amb{background:var(--watchbg);color:var(--watch)}
+.chip.vote{background:#dbe6ff;color:#1b3f9b;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child,th.l,td.l{text-align:left}
+th{font-size:11.5px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em;position:sticky;top:0;background:#fff;cursor:pointer}
+th.ns{cursor:default}
+tr:hover td{background:#fafbfd}
+tr.vlow td{background:#e9f7f1}tr.vhigh td{background:#fdeceb}
+tr.sel td{background:#eef2fb}
+.scroll{overflow:auto;max-height:70vh}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.kpi .v{font-size:20px;font-weight:700}.kpi .l{color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}.kpi .s{color:var(--mut);font-size:12px}
+.mut{color:var(--mut)}.pos{color:var(--good)}.neg{color:var(--risk)}
+h2{margin:18px 0 8px;font-size:16px}
+.pills{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+.pills button{border:1px solid var(--line);background:#fff;padding:3px 11px;border-radius:14px;cursor:pointer;font-size:12.5px}
+.pills button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:1000px){.two{grid-template-columns:1fr}}
+.bar{height:8px;background:#e9edf3;border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.method p,.method li{max-width:980px}
+.method code{background:#eef0f4;padding:1px 5px;border-radius:4px}
+.legend span{margin-right:12px;font-size:12px;color:var(--mut)}
+footer{max-width:1500px;margin:0 auto;padding:0 20px 40px;color:var(--mut);font-size:12px}
+.note{font-size:12px;color:var(--mut);margin:4px 0 10px}
+.vt{display:inline-block;min-width:34px;text-align:center;padding:0 5px;border-radius:6px;background:#eef0f4;font-weight:700;font-size:12px}
+.vt.on{background:var(--ink);color:#fff}
+#err{color:var(--risk);padding:20px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Swing LEAPS Dashboard <span style="color:#7aa2ff">V2</span></h1><div class="sub" id="sub">loading…</div></div>
+  <nav id="nav">
+    <a href="#today" data-v="today">Today board</a>
+    <a href="#suit" data-v="suit">Suitability</a>
+    <a href="#method" data-v="method">Methodology</a>
+    <input id="q" list="tl" placeholder="Stock detail…" autocomplete="off"><datalist id="tl"></datalist>
+  </nav>
+</header>
+<div class="banner"><b>Not investment advice.</b> Educational back-test of a rules-based signal. Options can lose most or all of their premium. Out-of-sample precision is far below 100% — see Methodology.</div>
+<main id="app"><div id="err" style="display:none"></div></main>
+<footer>Data: Yahoo Finance daily adjusted prices from 2019-01-01 (+ native W-FRI weekly bars). Refreshed by a nightly GitHub Action. Source: <a href="https://github.com/tridentw3/swing-leaps-dashboard-v2">github.com/tridentw3/swing-leaps-dashboard-v2</a>. Universe: 7 portfolios from the <a href="https://tridentw3.github.io/oversold-dashboard/">oversold dashboard</a> (original watch list excluded). V1 remains at <a href="https://tridentw3.github.io/swing-leaps-dashboard/">swing-leaps-dashboard</a>.</footer>
+
+<script>
+"use strict";
+const $ = (s, r = document) => r.querySelector(s);
+const app = $("#app");
+let S = null; const cache = {};
+let PORTS = [];
+const nz = v => v !== null && v !== undefined && !Number.isNaN(v);
+const pct = (v, d = 0) => nz(v) ? (v * 100).toFixed(d) + "%" : "–";
+const num = (v, d = 2) => nz(v) ? Number(v).toFixed(d) : "–";
+const usd = v => nz(v) ? "$" + Math.round(v).toLocaleString("en-US") : "–";
+const usdk = v => nz(v) ? "$" + (v / 1000).toFixed(1) + "K" : "–";
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const badge = r => `<span class="badge b-${r.suit.verdict}">${r.suit.verdict} (${Math.round(r.suit.score)})</span>`;
+const disp = t => t.replace("^", "");
+const link = t => `<a href="#stock/${encodeURIComponent(t)}"><b>${esc(disp(t))}</b></a>`;
+const pshort = id => (PORTS.find(p => p[0] === id) || [id, id])[1];
+const portChips = r => r.ports.map(p => `<span class="chip">${esc(pshort(p))}</span>`).join("");
+const rowsFor = p => p === "all" ? S.rows : S.rows.filter(r => r.ports.includes(p));
+const aggFor = p => p === "all" ? S.all : S.portfolios.find(x => x.id === p).agg;
+const age = d => d === null || d === undefined ? "–" : d === 0 ? "today" : d === 1 ? "1 day ago" : d + " days ago";
+const flagChips = r => r.flags.map(f => `<span class="chip ${f.c}">${esc(f.t)}</span>`).join("");
+const nOos = r => r.oos_signals;
+const thin = r => nOos(r) < 3 ? `<span class="chip amb">thin OOS sample</span>` : "";
+const vt = (n, tot = 9) => `<span class="vt ${n >= 5 ? "on" : ""}">${n}/${tot}</span>`;
+const reliab = r => {
+  const m = r.m.OOS.low, n = m.tp + m.fp;
+  const c = n < 3 ? "amb" : m.precision >= 0.5 ? "ok" : m.precision >= 0.3 ? "amb" : "warn";
+  return `<span class="chip ${c}">OOS buy precision ${n ? pct(m.precision) : "–"} (${m.tp}/${n})</span>${thin(r)}`;
+};
+
+/* ---------------- router ---------------- */
+async function route() {
+  const h = decodeURIComponent(location.hash.slice(1) || "today");
+  const [v, a] = h.split("/");
+  document.querySelectorAll("nav a").forEach(x => x.classList.toggle("on", x.dataset.v === (v === "stock" ? "" : v)));
+  window.scrollTo(0, 0);
+  try {
+    if (v === "stock") await viewStock(a);
+    else if (v === "suit") viewSuit(a || "all");
+    else if (v === "method") viewMethod();
+    else viewToday(a || "all");
+  } catch (e) { app.innerHTML = `<div id="err">Error: ${esc(e.message)}</div>`; console.error(e); }
+}
+function tabs(cur, base) {
+  return `<div class="tabs">${PORTS.map(([id, nm]) => `<button class="${id === cur ? "on" : ""}" onclick="location.hash='${base}/${id}'">${esc(nm)}<span class="n">${rowsFor(id).length}</span></button>`).join("")}</div>`;
+}
+
+/* ---------------- portfolio summary table ---------------- */
+function summaryTable(cur, base) {
+  const line = (id, name) => {
+    const A = aggFor(id), o = A.OOS, i = A.IS, t = o.trades;
+    return `<tr class="${id === cur ? "sel" : ""}" style="cursor:pointer" onclick="location.hash='${base}/${id}'"><td class="l"><b>${esc(name)}</b></td><td>${A.n}</td>
+    <td><span class="pos">${A.verdicts.Good}</span> / <span style="color:var(--watch)">${A.verdicts.Watch}</span> / <span class="neg">${A.verdicts.Risky}</span></td>
+    <td><b>${pct(o.low.precision)}</b> <span class="mut">(IS ${pct(i.low.precision)})</span></td><td>${pct(o.low.recall)}</td>
+    <td><b>${pct(o.high.precision)}</b> <span class="mut">(IS ${pct(i.high.precision)})</span></td><td>${pct(o.high.recall)}</td>
+    <td>${pct(t.win)}</td><td>${pct(t.avg_roi)}</td><td>${pct(t.total_roi_per_stock)}</td>
+    <td>${pct(t.pct_sell)} / ${pct(t.pct_stop)} <span class="mut">(${t.n_sell}/${t.n_stop})</span></td></tr>`;
+  };
+  return `<div class="card" style="margin-bottom:14px;overflow:auto"><b>Portfolio summary</b> <span class="note">pooled out-of-sample (2025 + 2026) · in-sample in brackets · a stock in 2+ portfolios counts in each · click a row to filter</span>
+  <table style="margin-top:6px"><thead><tr><th class="ns">Portfolio</th><th class="ns">Stocks</th><th class="ns">Good / Watch / Risky</th><th class="ns">Buy precision</th><th class="ns">Buy recall</th><th class="ns">Sell precision</th><th class="ns">Sell recall</th><th class="ns">OOS win rate</th><th class="ns">OOS avg ROI / trade</th><th class="ns">OOS total ROI / stock</th><th class="ns">Exit split: Sell signal / 20-DMA stop</th></tr></thead><tbody>
+  ${PORTS.map(([id, nm]) => line(id, id === "all" ? "All portfolios" : nm)).join("")}</tbody></table>
+  <div class="note">Trade metrics use closed trades (win = option P/L &gt; 0); total ROI per stock includes the open mark-to-market. Buy side → precision matters; sell side → recall matters.</div></div>`;
+}
+
+/* ---------------- Today board ---------------- */
+function viewToday(p) {
+  const rows = rowsFor(p);
+  const by = k => rows.filter(r => r.today.status === k);
+  const buys = by("BUY").sort((a, b) => b.suit.score - a.suit.score);
+  const sells = by("SELL").sort((a, b) => Math.min(a.today.high_conf_days ?? 99, 99) - Math.min(b.today.high_conf_days ?? 99, 99));
+  const prox = r => Math.max(r.today.d_low + r.today.w_low, r.today.d_high + r.today.w_high);
+  const holds = by("HOLD").sort((a, b) => prox(b) - prox(a) || b.suit.score - a.suit.score);
+  const buyCard = r => `<div class="sig buy"><div class="t">${link(r.t)} <span class="mut" style="font-weight:400">${num(r.close)}</span> ${badge(r)}</div>
+    <div class="meta">Daily ${vt(r.today.d_low)} · Weekly ${vt(r.today.w_low)} · confluence fired ${age(r.today.low_conf_days)} (${r.today.low_signal_d || "–"})</div>
+    <div class="meta">LEAPS premium ≈ ${usd(r.swing.premium_now)} (${pct(r.swing.premium_pct)} of spot) · expected gain ≈ ${usd(r.swing.expected_gain)} (avg swing ${pct(r.swing.avg_pct)}, ROI/swing ${pct(r.swing.roi_per_swing)})</div>
+    <div>${reliab(r)}${flagChips(r).replace(/<span class="chip amb">thin OOS sample<\/span>/, "")}${portChips(r)}</div></div>`;
+  const sellCard = r => {
+    const op = r.open_position, conf = r.today.high_conf_days !== null && r.today.high_conf_days < 5;
+    return `<div class="sig sell"><div class="t">${link(r.t)} <span class="mut" style="font-weight:400">${num(r.close)}</span> ${badge(r)}</div>
+    <div class="meta">Daily ${vt(r.today.d_high)} · Weekly ${vt(r.today.w_high)} · ${conf ? `Confluence Sell fired ${age(r.today.high_conf_days)}` : ""}${conf && r.today.stop_hit ? " · " : ""}${r.today.stop_hit ? "20-DMA trailing stop hit" : ""}${op ? ` · model position from ${op.entry} @ ${num(op.entry_px)} (${pct(op.roi)} live ROI)` : ""}</div>
+    <div><span class="chip ${nz(r.m.OOS.high.precision) && r.m.OOS.high.precision >= 0.3 ? "ok" : "amb"}">OOS sell precision ${pct(r.m.OOS.high.precision)} (${r.m.OOS.high.tp}/${r.m.OOS.high.tp + r.m.OOS.high.fp})</span><span class="chip amb">OOS sell recall ${pct(r.m.OOS.high.recall)}</span>${portChips(r)}</div></div>`;
+  };
+  const ready = r => { const t = r.today; const b = [], s = []; if (t.w_low >= 5 && t.d_low < 5) b.push("Weekly-ready"); if (t.d_low >= 5 && t.w_low < 5) b.push("Daily-ready"); if (t.w_high >= 5 && t.d_high < 5) s.push("Weekly-ready"); if (t.d_high >= 5 && t.w_high < 5) s.push("Daily-ready"); return [b, s]; };
+  const holdRow = r => { const [b, s] = ready(r); const t = r.today;
+    return `<tr><td class="l">${link(r.t)}</td><td>${badge(r).replace(/ \(\d+\)/, "") }</td><td>${vt(t.d_low)} ${vt(t.w_low)}</td><td class="l">${b.map(x => `<span class="chip ok">BUY ${x}</span>`).join("")}</td><td>${vt(t.d_high)} ${vt(t.w_high)}</td><td class="l">${s.map(x => `<span class="chip warn">SELL ${x}</span>`).join("")}</td><td>${prox(r)}/18</td></tr>`; };
+  app.innerHTML = `${tabs(p, "today")}${summaryTable(p, "today")}
+  <div class="grid3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+   <div class="col buy card"><h3>▲ Buy zone — Confluence ≥ 5 in last 5 days (${buys.length})</h3>${buys.map(buyCard).join("") || '<div class="mut">No stocks in the buy zone right now.</div>'}<div class="note">Enter: 2-yr+ ATM call. Sorted by suitability. Check the OOS precision chip and the thin-sample badge.</div></div>
+   <div class="col sell card"><h3>▼ Sell zone — Confluence ≥ 5 or 20-DMA stop (${sells.length})</h3>${sells.map(sellCard).join("") || '<div class="mut">No exit signals right now.</div>'}<div class="note">Sell recall is low by design (stricter than V1); the 20-DMA stop closes most trades.</div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><div class="col hold"><h3>● Hold / near-confluence watch (${holds.length})</h3></div><div class="scroll" style="max-height:60vh"><table><thead><tr><th class="ns">Stock</th><th class="ns">Suit.</th><th class="ns">Buy D · W</th><th class="ns l">Buy setup</th><th class="ns">Sell D · W</th><th class="ns l">Sell setup</th><th class="ns">Proximity</th></tr></thead><tbody>${holds.map(holdRow).join("")}</tbody></table></div>
+  <div class="note">Sorted by combined proximity (Daily votes/9 + Weekly votes/9, best side). Weekly-ready / Daily-ready = one timeframe already ≥ 5/9 and the other is one step away. Weekly votes use the max of the last 5 trading days.</div></div>
+  <div class="note">Percentile cut-offs are fit on all history through ${S.asof}. “Expected gain” = 0.60 × average historical swing Δ$ × 100 shares. Premium = Black-Scholes 2-yr ATM call, IV = 1.1 × 1-yr realised vol, r = 4%.</div>`;
+}
+
+/* ---------------- Suitability board ---------------- */
+let sortState = { k: "score", d: -1 }, vfilter = "All";
+function viewSuit(p) {
+  const rows = rowsFor(p).slice();
+  const cols = { t: r => r.t, score: r => r.suit.score, spy: r => r.swing.per_year, avg: r => r.swing.avg_pct, roi: r => r.swing.roi_per_swing, prem: r => r.swing.premium_pct,
+    ibp: r => r.m.IS.low.precision, obp: r => r.m.OOS.low.precision, nsig: r => r.oos_signals, orr: r => r.m.OOS.high.recall, tr: r => r.oos_trade.avg_roi };
+  const vals = rows.filter(r => vfilter === "All" || r.suit.verdict === vfilter);
+  vals.sort((a, b) => { const x = cols[sortState.k](a), y = cols[sortState.k](b); if (!nz(x)) return 1; if (!nz(y)) return -1; return (x < y ? -1 : x > y ? 1 : 0) * sortState.d; });
+  const th = (k, l, cls = "") => `<th class="${cls}" onclick="sortBy('${k}')">${l}${sortState.k === k ? (sortState.d < 0 ? " ▼" : " ▲") : ""}</th>`;
+  const A = aggFor(p);
+  app.innerHTML = `${tabs(p, "suit")}${summaryTable(p, "suit")}
+  <div class="kpis">
+    <div class="kpi"><div class="l">Good (≥70)</div><div class="v pos">${A.verdicts.Good}</div><div class="s">swing-trade candidates</div></div>
+    <div class="kpi"><div class="l">Watch (50–69)</div><div class="v" style="color:var(--watch)">${A.verdicts.Watch}</div><div class="s">selective</div></div>
+    <div class="kpi"><div class="l">Risky / avoid (&lt;50)</div><div class="v neg">${A.verdicts.Risky}</div><div class="s">not suited</div></div>
+    <div class="kpi"><div class="l">Avg suitability</div><div class="v">${num(A.avg_suit, 1)}</div></div>
+    <div class="kpi"><div class="l">Avg ROI / swing</div><div class="v">${pct(A.avg_roi_per_swing)}</div><div class="s">ground-truth swings</div></div>
+  </div>
+  <div class="pills">${["All", "Good", "Watch", "Risky"].map(v => `<button class="${v === vfilter ? "on" : ""}" onclick="setV('${v}')">${v}</button>`).join("")}<span class="note" style="align-self:center">Click a column header to sort · click a ticker for the detail view</span></div>
+  <div class="card scroll"><table><thead><tr>${th("t", "Stock", "l")}${th("score", "Suit.")}<th class="ns l">Why</th>${th("spy", "Swings/yr")}${th("avg", "Avg swing")}${th("roi", "ROI/swing")}${th("prem", "Premium % spot")}${th("ibp", "Buy P (IS)")}${th("obp", "Buy P (OOS)")}${th("nsig", "OOS signals")}${th("orr", "Sell R (OOS)")}${th("tr", "OOS trade ROI")}<th class="ns l">Quality flags</th></tr></thead><tbody>
+  ${vals.map(r => `<tr><td class="l">${link(r.t)} <span class="mut">${r.ports.map(pshort).join(" / ")}</span></td><td>${badge(r)}</td>
+   <td class="l" style="white-space:normal;min-width:240px">${(r.suit.reasons.length ? r.suit.reasons : r.suit.strengths.slice(0, 2)).map(x => `<span class="chip ${r.suit.reasons.length ? "warn" : "ok"}">${esc(x)}</span>`).join("")}</td>
+   <td>${num(r.swing.per_year, 1)}</td><td>${pct(r.swing.avg_pct)}</td><td>${pct(r.swing.roi_per_swing)}</td><td>${pct(r.swing.premium_pct)}</td>
+   <td>${pct(r.m.IS.low.precision)}</td><td>${pct(r.m.OOS.low.precision)} <span class="mut">(${r.m.OOS.low.tp}/${r.oos_signals})</span></td><td>${r.oos_signals}</td><td>${pct(r.m.OOS.high.recall)}</td><td>${pct(r.oos_trade.avg_roi)}</td>
+   <td class="l">${flagChips(r)}</td></tr>`).join("")}
+  </tbody></table></div>
+  <div class="note">Suitability (0–100), 8 weighted drivers: ROI per swing vs premium 20 (full at ≥ 60%) · OOS buy precision, sample-adjusted 20 (full at ≥ 65%; with &lt; 3 signals effective P = (TP+1)/(signals+2)) · OOS realised trade ROI 15 (full at ≥ 40%) · swings per year 15 (full at ≥ 2.0) · LEAPS premium % of spot 10 (full at ≤ 25%, zero at ≥ 60%) · % time above 200-DMA 10 · swing-size regularity (1 − CV) 5 · drawdown after buy 5. Good ≥ 70, Watch 50–69, Risky &lt; 50. Flags: IS≈OOS (≥ 3 OOS signals, IS→OOS precision gap ≤ 15 pts), thin OOS sample (&lt; 3), high IV drag (premium ≥ 40% of spot), downtrend risk (above 200-DMA &lt; 50% of days), weak OOS precision (&lt; 30%).</div>`;
+}
+window.sortBy = k => { sortState = { k, d: sortState.k === k ? -sortState.d : (k === "t" ? 1 : -1) }; route(); };
+window.setV = v => { vfilter = v; route(); };
+
+/* ---------------- Stock detail ---------------- */
+let sigView = "WF", showMA = true;
+const PCOLS = [["rsi", "rsi"], ["wr", "wr"], ["stoch", "stoch"], ["pctb", "pctb"], ["cci", "cci"], ["macd", "macd"], ["z50", "z50"], ["roc", "roc"], ["dd", "ext"],
+  ["wrsi", "wrsi"], ["wstoch", "wstoch"], ["wmacd", "wmacd"], ["wwr", "wwr"], ["wpctb", "wpctb"], ["wcci", "wcci"], ["wz", "wz"], ["wroc", "wroc"], ["wdd", "wext"]];
+async function getStock(f) {
+  if (!cache[f]) { const r = await fetch(`data/s/${f}.json`); if (!r.ok) throw new Error("No data for " + f); cache[f] = await r.json(); }
+  return cache[f];
+}
+async function viewStock(t) {
+  const row = S.rows.find(r => r.t === t);
+  if (!row) { app.innerHTML = `<div id="err">Unknown or skipped ticker: ${esc(t)}. ${S.skipped[t] ? esc(S.skipped[t]) : ""}</div>`; return; }
+  const D = await getStock(row.f), td = D.today, M = D.metrics;
+  const stCol = { BUY: "var(--buy)", SELL: "var(--sell)", HOLD: "var(--mut)" }[td.status];
+  const mrow = (lab, f) => `<tr><td class="l">${lab}</td>${["IS", "OOS2025", "OOS2026", "OOS"].map(k => `<td>${f(M[k])}</td>`).join("")}</tr>`;
+  const side = s => `<tr><td colspan="5" class="l" style="background:#f7f8fb"><b>${s === "low" ? "BUY side (lows)" : "SELL side (highs)"}</b></td></tr>
+    ${mrow("TP / FP / FN", m => `${m[s].tp} / ${m[s].fp} / ${m[s].fn}`)}${mrow("Precision", m => pct(m[s].precision))}${mrow("Recall", m => pct(m[s].recall))}${mrow("FPR", m => pct(m[s].fpr, 1))}
+    ${mrow("Mean lag (days vs pivot)", m => nz(m[s].lag) ? num(m[s].lag, 1) : "–")}${mrow(s === "low" ? "Avg further drop after buy (40d)" : "Avg further rise after sell (40d)", m => pct(m[s].exc_mean))}`;
+  const ind = D.indicators.map(i => {
+    const cls = i.low_vote ? "vlow" : i.high_vote ? "vhigh" : "";
+    const hi = nz(i.value_hi) ? ` <span class="mut">/ ${num(i.value_hi, 3)}</span>` : "";
+    return `<tr class="${cls}"><td class="l"><span class="chip">${i.tf}</span>${esc(i.name)}</td><td>${num(i.value, 3)}${hi}</td><td>≤ ${num(i.low_thr, 3)}</td><td>≥ ${num(i.high_thr, 3)}</td><td class="l">${i.low_vote ? '<span class="chip ok">LOW vote</span>' : ""}${i.high_vote ? '<span class="chip warn">HIGH vote</span>' : ""}</td></tr>`;
+  }).join("");
+  const cuts = D.cutoffs;
+  const cutRows = D.indicators.map((i, k) => {
+    const [lc, hc] = PCOLS[k], g = (c, col) => (i.tf === "Daily" ? c.d : c.w)[col];
+    return `<tr><td class="l"><span class="chip">${i.tf}</span>${esc(i.name.replace(/ \(buy\).*/, ""))}</td>${cuts.map(c => `<td>${num(g(c, lc)[0], 3)} / ${num(g(c, hc)[1], 3)}</td>`).join("")}</tr>`;
+  }).join("");
+  const sw = D.swings, E = D.econ;
+  const ledger = sw.map(s => `<tr><td class="l">${s.low_d} @ ${num(s.low_px)}</td><td class="l">${s.high_d} @ ${num(s.high_px)}</td><td>${num(s.delta)}</td><td>${pct(s.pct)}</td><td>${usd(s.premium)}</td><td class="pos">${usd(s.gain)}</td><td>${pct(s.roi)}</td><td>${s.days}d</td></tr>`).join("");
+  const tr = D.trades.OOS.map(x => `<tr><td class="l">${x.entry} @ ${num(x.entry_px)}</td><td class="l">${x.open ? `<span class="chip amb">OPEN</span> mark-to-market ${num(x.exit_px)}` : x.exit + " @ " + num(x.exit_px)}</td><td class="l">${x.open ? "OPEN" : x.reason}</td><td class="${x.ret >= 0 ? "pos" : "neg"}">${pct(x.ret, 1)}</td><td>${usd(x.premium)}</td><td class="${x.gain >= 0 ? "pos" : "neg"}">${usd(x.gain)}</td><td class="${x.roi >= 0 ? "pos" : "neg"}">${pct(x.roi)}</td></tr>`).join("");
+  const comps = Object.values(D.suit.components).map(c => `<tr><td class="l">${c.label}</td><td style="width:120px"><div class="bar"><i style="width:${c.max ? 100 * c.pts / c.max : 0}%"></i></div></td><td>${num(c.pts, 1)} / ${c.max}</td></tr>`).join("");
+  const ts = D.tsum.OOS, op = td.open_position;
+  app.innerHTML = `<div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap"><h2 style="margin:0;font-size:24px">${esc(disp(D.ticker))}</h2><span class="mut" style="font-size:18px">${num(td.close)}</span>
+   <span class="badge" style="background:${stCol};color:#fff">${td.status}</span> ${badge(row)} ${portChips(row)} ${flagChips(row)} <span class="mut">as of ${D.asof} · indicators ready ${D.ready}</span></div>
+   <div class="note" style="margin-top:6px">Today: Daily LOW ${vt(td.d_low)} · Weekly LOW ${vt(td.w_low)} (5-day max) &nbsp;|&nbsp; Daily HIGH ${vt(td.d_high)} · Weekly HIGH ${vt(td.w_high)}. Last Confluence Buy: ${td.low_signal_d || "none"} · last Confluence Sell: ${td.high_signal_d || "none"}${td.stop_hit ? " · 20-DMA stop hit recently" : ""}${op ? ` · open model trade from ${op.entry} @ ${num(op.entry_px)}, live option ROI ${pct(op.roi)}` : ""} · premium ≈ ${usd(E.premium_now)} (${pct(E.premium_pct, 1)} of spot) · expected gain per swing ≈ ${usd(E.expected_gain_now)}.</div>
+   <div class="card" style="margin-top:10px"><div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px"><div class="legend"><span>▲ ▼ true pivots (ground truth)</span><span style="color:#12805c">● Confluence Buy</span><span style="color:#b42318">■ Confluence Sell</span><span>green = TP · red = FP · grey = too recent to score</span></div>
+   <div class="pills" style="margin:0"><button class="${sigView === "WF" ? "on" : ""}" onclick="setSig('WF')">Walk-forward view (per-fold cut-offs)</button><button class="${sigView === "IS" ? "on" : ""}" onclick="setSig('IS')">In-sample view (live cut-offs)</button><button class="${showMA ? "on" : ""}" onclick="toggleMA()">50/200-DMA</button></div></div>
+   <div id="chart" style="height:520px"></div>
+   <div class="note">Shading: grey = indicator warm-up (before ${D.ready}) · blue = history used to fit Fold 1 cut-offs · white = <b>out-of-sample</b>: 2025 scored with Fold 1 cut-offs (fit through 2024-12-31), 2026 with Fold 2 (fit through 2025-12-31).</div></div>
+   <div class="two" style="margin-top:14px">
+    <div class="card"><b>V2 Active Rules &amp; Fold Cutoffs</b>
+     <div class="note">BUY: ≥ 5 of 9 Daily indicators ≤ their 10th percentile today <b>and</b> ≥ 5 of 9 Weekly ≤ their 10th percentile within the last 5 trading days (10-day cooldown). SELL: mirror with ≥ 90th percentile. Exit backstop: close &lt; 20-DMA once +15% above entry.</div>
+     <table><thead><tr><th class="ns">Today's votes</th><th class="ns">Daily</th><th class="ns">Weekly (5d max)</th><th class="ns l">State</th></tr></thead><tbody>
+      <tr><td class="l">LOW (buy)</td><td>${vt(td.d_low)}</td><td>${vt(td.w_low)}</td><td class="l">${td.low_conf_days !== null && td.low_conf_days < 5 ? '<span class="chip ok">Confluence active</span>' : td.w_low >= 5 ? '<span class="chip amb">Weekly-ready</span>' : td.d_low >= 5 ? '<span class="chip amb">Daily-ready</span>' : ""}</td></tr>
+      <tr><td class="l">HIGH (sell)</td><td>${vt(td.d_high)}</td><td>${vt(td.w_high)}</td><td class="l">${td.high_conf_days !== null && td.high_conf_days < 5 ? '<span class="chip warn">Confluence active</span>' : td.w_high >= 5 ? '<span class="chip amb">Weekly-ready</span>' : td.d_high >= 5 ? '<span class="chip amb">Daily-ready</span>' : ""}</td></tr></tbody></table>
+     <div class="scroll" style="max-height:360px;margin-top:8px"><table><thead><tr><th class="ns">10th / 90th percentile</th>${cuts.map(c => `<th class="ns">${esc(c.name)}<br><span class="mut">fit to ${c.fit_end}</span></th>`).join("")}</tr></thead><tbody>${cutRows}</tbody></table></div>
+     <div class="note">Cutoffs are plain percentiles of this stock's own indicator history from ${D.ready} — nothing is tuned per stock. Buy uses the 10th percentile (and the drawdown indicator); sell uses the 90th (and the extension indicator).</div></div>
+    <div class="card"><b>Indicator panel — all 18 vs this stock's cutoffs</b><div class="scroll" style="max-height:520px"><table><thead><tr><th class="ns">Indicator</th><th class="ns">Now (buy / sell variant)</th><th class="ns">Low vote if</th><th class="ns">High vote if</th><th class="ns"></th></tr></thead><tbody>${ind}</tbody></table></div>
+     <div class="note">Weekly values are the latest weekly bar actionable today. Highlighted rows are currently voting LOW (green) or HIGH (red).</div></div>
+   </div>
+   <div class="two" style="margin-top:14px">
+    <div class="card"><b>Metrics — in-sample vs out-of-sample</b>
+     <div class="scroll" style="max-height:none"><table><thead><tr><th class="ns"></th><th class="ns">In-sample<br><span class="mut">${D.ready} → ${D.asof}</span></th><th class="ns">OOS 2025<br><span class="mut">Fold 1</span></th><th class="ns">OOS 2026<br><span class="mut">Fold 2</span></th><th class="ns">OOS pooled<br><span class="mut">2025+2026</span></th></tr></thead><tbody>${side("low")}${side("high")}</tbody></table></div>
+     <div class="note">TP = signal within ±10 trading days of a true pivot <b>and</b> within 6% of the pivot price (min swing ${pct(D.min_swing, 1)}).</div></div>
+    <div class="card"><b>Swing-suitability ${Math.round(D.suit.score)} — ${D.suit.verdict}</b><table style="margin-top:6px"><tbody>${comps}</tbody></table>
+     <div style="margin-top:6px">${D.suit.reasons.map(x => `<span class="chip warn">${esc(x)}</span>`).join("")}${D.suit.strengths.map(x => `<span class="chip ok">${esc(x)}</span>`).join("")}</div>
+     <div class="note">${E.n_swings} ground-truth swings (${num(E.swings_per_year, 1)}/yr) · avg ${pct(E.avg_pct)} · ROI per swing ${pct(E.roi_per_swing)} · worst swing ${pct(E.worst_swing_pct)} · IV proxy ${pct(E.vol, 0)}.</div></div>
+   </div>
+   <div class="two" style="margin-top:14px">
+    <div class="card"><b>Swing ledger</b> <span class="note">(every ground-truth low → next high; option gain = 0.60 × Δ$ × 100)</span>
+     <div class="scroll" style="max-height:340px"><table><thead><tr><th class="ns">Low</th><th class="ns">High</th><th class="ns">Δ$</th><th class="ns">Δ%</th><th class="ns">Premium</th><th class="ns">Gain</th><th class="ns">ROI</th><th class="ns">Days</th></tr></thead><tbody>${ledger || '<tr><td colspan="8" class="mut l">No completed swings</td></tr>'}</tbody></table></div></div>
+    <div class="card"><b>Out-of-sample trades</b> <span class="note">(${ts.n_closed} closed · ${ts.n_open} open · ${ts.n_sell} via Confluence Sell, ${ts.n_stop} via 20-DMA Stop · win rate ${pct(D.trades_stats.OOS.win)} · avg ROI ${pct(D.trades_stats.OOS.avg_roi)})</span>
+     <div class="scroll" style="max-height:340px"><table><thead><tr><th class="ns">Entry</th><th class="ns">Exit</th><th class="ns">Why</th><th class="ns">Stock ret</th><th class="ns">Premium</th><th class="ns">Option P/L</th><th class="ns">ROI</th></tr></thead><tbody>${tr || '<tr><td colspan="7" class="mut l">No OOS trades</td></tr>'}</tbody></table></div></div>
+   </div>`;
+  drawChart(D);
+}
+window.setSig = v => { sigView = v; route(); };
+window.toggleMA = () => { showMA = !showMA; route(); };
+
+function drawChart(D) {
+  const C = D.chart, traces = [];
+  traces.push({ x: C.d, y: C.c, mode: "lines", name: "Close", line: { color: "#1c2430", width: 1.6 }, hovertemplate: "%{x}<br>%{y:.2f}<extra></extra>" });
+  if (showMA) {
+    traces.push({ x: C.d, y: C.s50, mode: "lines", name: "50-DMA", line: { color: "#2f5fd0", width: 1, dash: "dot" }, hoverinfo: "skip" });
+    traces.push({ x: C.d, y: C.s200, mode: "lines", name: "200-DMA", line: { color: "#a15c00", width: 1, dash: "dot" }, hoverinfo: "skip" });
+  }
+  const pv = D.pivots.filter(p => p.d >= D.ready);
+  for (const [t, sym, col, nm] of [["L", "triangle-up", "#0b5cad", "True low"], ["H", "triangle-down", "#6b2fa0", "True high"]]) {
+    const q = pv.filter(p => p.t === t);
+    traces.push({ x: q.map(p => p.d), y: q.map(p => p.px), mode: "markers", name: nm, marker: { symbol: sym, size: 13, color: col, line: { color: "#fff", width: 1 } }, hovertemplate: nm + " %{x}<br>%{y:.2f}<extra></extra>" });
+  }
+  const sg = D.signals[sigView];
+  const colr = l => l === "TP" ? "#12805c" : l === "FP" ? "#d92d20" : "#98a2b3";
+  for (const [side, sym, nm] of [["low", "circle", "Confluence Buy"], ["high", "square", "Confluence Sell"]]) {
+    const q = sg.filter(s => s.side === side);
+    traces.push({ x: q.map(s => s.d), y: q.map(s => s.px), mode: "markers", name: nm, marker: { symbol: sym, size: 9, color: q.map(s => colr(s.label)), line: { color: "#fff", width: 1 } },
+      text: q.map(s => `${nm}: ${s.label}${s.pivot_d ? " → pivot " + s.pivot_d : ""}`), hovertemplate: "%{text}<br>%{x} @ %{y:.2f}<extra></extra>" });
+  }
+  const end = C.d[C.d.length - 1], y0 = C.d[0];
+  const sh = (x0, x1, fill) => ({ type: "rect", xref: "x", yref: "paper", x0, x1, y0: 0, y1: 1, fillcolor: fill, line: { width: 0 }, layer: "below" });
+  const ann = (x, text) => ({ x, y: 1, xref: "x", yref: "paper", text, showarrow: false, xanchor: "left", yanchor: "top", font: { size: 11, color: "#475467" }, align: "left" });
+  Plotly.newPlot("chart", traces, {
+    margin: { l: 50, r: 20, t: 10, b: 40 }, hovermode: "closest", legend: { orientation: "h", y: -0.08 },
+    xaxis: { range: [y0, end], rangeslider: { visible: false } }, yaxis: { title: "Price (adj.)" },
+    shapes: [sh(y0, D.ready, "#f1f1f1"), sh(D.ready, "2025-01-01", "#e6edfb"), sh("2025-01-01", end, "#ffffff"),
+      { type: "line", xref: "x", yref: "paper", x0: "2025-01-01", x1: "2025-01-01", y0: 0, y1: 1, line: { color: "#2f5fd0", width: 1.5, dash: "dash" } },
+      { type: "line", xref: "x", yref: "paper", x0: "2026-01-01", x1: "2026-01-01", y0: 0, y1: 1, line: { color: "#2f5fd0", width: 1, dash: "dot" } }],
+    annotations: [ann(y0, "warm-up"), ann(D.ready, "FOLD 1 FIT WINDOW"), ann("2025-01-05", "OUT-OF-SAMPLE 2025<br>Fold 1 cutoffs"), ann("2026-01-05", "OUT-OF-SAMPLE 2026<br>Fold 2 cutoffs")]
+  }, { responsive: true, displaylogo: false });
+}
+
+/* ---------------- Methodology ---------------- */
+function viewMethod() {
+  const A = S.all, c = S.constants, cv = S.coverage, T = A.OOS.trades;
+  const sk = Object.entries(S.skipped).map(([t, w]) => `<li><b>${esc(t)}</b> — ${esc(w)}</li>`).join("");
+  const pl = S.portfolios.map(p => `${esc(p.short)} (${p.tickers.length})`).join(", ");
+  app.innerHTML = `<div class="card method"><h2 style="margin-top:0">Methodology — V2 (REF Confluence)</h2>
+  <p><b>Goal.</b> Find, per stock, the <i>swing lows</i> worth buying a 2-year+ at-the-money call on, and the <i>swing highs</i> worth selling it at, and measure honestly how well a rules-based detector does that. V2 uses one global, zero-tuning rule set instead of V1's per-stock grid search.</p>
+  <h3>1. Universe &amp; data</h3><p>Seven portfolios from the <a href="https://tridentw3.github.io/oversold-dashboard/">oversold dashboard</a> (the “Original watch list” is excluded): ${pl}. Tickers in several portfolios keep every tag. Daily adjusted OHLCV from 2019-01-01 (Yahoo Finance) plus native W-FRI weekly bars resampled from it. ${S.rows.length} stocks analysed.</p>
+  <h3>2. Strict warm-up &amp; history gates</h3><p>Every one of the 18 indicators uses its <b>full lookback</b> (<code>min_periods</code> = window): 52 full weeks for the weekly drawdown/extension, 126 full trading days for the daily one, 26 + 9 bars for MACD, full windows for RSI/CCI/Bollinger/Stochastic/z-score. A stock's <code>indicator_ready_date</code> is the first day all 18 are valid (weekly bars become usable the next trading day); no partial-window value ever enters a percentile distribution. Median ready date ${cv.median_ready} (earliest ${cv.earliest_ready}, latest ${cv.latest_ready}); ready by year: ${Object.entries(cv.by_year).map(([y, n]) => `${y}: ${n}`).join(", ")}. Two gates exclude a ticker (listed below): <b>&lt; ${c.min_bars} daily bars</b>, or <b>&lt; ${c.min_pre_days} valid indicator days between its ready date and 2024-12-31</b> (so very recent IPOs never reach OOS testing with a few weeks of history).</p>
+  <h3>3. Ground truth</h3><p>A ZigZag over daily closes from 2019: a pivot is confirmed once price reverses by at least <code>X%</code>; <code>X = clamp(0.70 × median 60-day realised range, 10%, 35%)</code>, stepped down until the Fold-1 fit window has at least 3 lows. A swing = a low and the next high.</p>
+  <h3>4. The 18 indicators</h3><p><b>Daily (9):</b> RSI(14), Williams %R(14), Stochastic %K(14,3), Bollinger %B(20,2), CCI(20), 50-DMA z-score, ROC(10), MACD histogram (12,26,9) ÷ close, and drawdown from the 126-day high (buy) / extension above the 126-day low (sell). <b>Weekly (9):</b> RSI(14), Stochastic %K(14,3), MACD histogram (12,26,9) ÷ close, Williams %R(14), Bollinger %B(20,2), CCI(20), 10-week z-score, ROC(4), and drawdown from the 52-week high / extension above the 52-week low. Weekly percentiles are computed on native weekly bars only.</p>
+  <h3>5. Signals — symmetric REF Confluence ≥ 5</h3><ul><li><b>BUY</b> on day t: ≥ 5 of 9 Daily indicators ≤ that stock's <b>10th percentile</b> on day t, <b>and</b> ≥ 5 of 9 Weekly indicators ≤ their 10th percentile within the last ${c.weekly_window} trading days.</li><li><b>SELL</b>: the mirror image at the <b>90th percentile</b>.</li><li>${c.cooldown}-day same-side cooldown. Daily-only (X/9) and Weekly-only (Y/9) vote counts are stored for every bar and drive the near-confluence watch list.</li><li><b>Backstop:</b> in the trade simulator, once the stock is ≥ +${pct(c.trail_gain)} above entry, a daily close below the 20-DMA exits the trade when no Sell signal has fired.</li></ul>
+  <h3>6. Anchored walk-forward</h3><ul><li><b>In-sample (IS):</b> percentile cutoffs fit on ready date → latest bar and scored on that same window.</li><li><b>Fold 1:</b> cutoffs fit ready date → 2024-12-31, score 2025. <b>Fold 2:</b> fit → 2025-12-31, score 2026. <b>OOS pooled</b> = 2025 + 2026 together.</li><li>Cutoffs only use data up to each fold's cut-off; there is no parameter search, so IS and OOS are directly comparable.</li></ul>
+  <h3>7. TP / FP</h3><p>A signal is a <b>true positive</b> if a ground-truth pivot of that type lies within ±${c.tol_days} trading days <b>and</b> the signal close is within ${pct(c.tol_px)} of the pivot price. Everything else is a false positive; an unmatched pivot is a false negative. Portfolio precision/recall pool the counts; FPR is the per-stock mean.</p>
+  <h3>8. Precision or recall?</h3><p><b>Buy → precision</b> (a false buy ties up ~$15K in a decaying LEAP; a missed low costs nothing). <b>Sell → recall</b> in principle, but V2's sell rule is deliberately strict; the 20-DMA stop closes most trades instead.</p>
+  <h3>9. Economics</h3><p>Option gain per swing ≈ <code>${num(c.capture)} × Δ$ × 100</code>. Premium = Black-Scholes 2-year ATM call, IV = ${num(c.iv_mult, 1)} × trailing 1-yr realised vol, r = ${pct(c.rfr)}. Realised trades buy each Buy signal and exit on the next Sell signal or the 20-DMA stop; loss capped at the premium; open trades are marked to market. Bid/ask spreads and liquidity are not modelled; taxes ignored.</p>
+  <h3>10. Swing-suitability (0–100, 8 weighted drivers)</h3><table style="max-width:760px"><thead><tr><th class="l ns">Driver</th><th class="ns">Pts</th><th class="ns l">Full score when</th></tr></thead><tbody>
+   <tr><td class="l">ROI per swing vs premium</td><td>20</td><td class="l">≥ 60%</td></tr><tr><td class="l">OOS buy precision (sample-adjusted)</td><td>20</td><td class="l">≥ 65%; if OOS signals &lt; 3, effective P = (TP+1)/(signals+2)</td></tr>
+   <tr><td class="l">OOS realised trade ROI</td><td>15</td><td class="l">≥ 40% avg</td></tr><tr><td class="l">Swings per year</td><td>15</td><td class="l">≥ 2.0</td></tr>
+   <tr><td class="l">LEAPS premium % of spot</td><td>10</td><td class="l">≤ 25% (linear to 0 at ≥ 60%)</td></tr><tr><td class="l">% time above 200-DMA</td><td>10</td><td class="l">≥ 70% (0 at ≤ 40%)</td></tr>
+   <tr><td class="l">Swing-size regularity (1 − CV)</td><td>5</td><td class="l">consistent swing sizes</td></tr><tr><td class="l">Drawdown after buy (40d)</td><td>5</td><td class="l">shallow further drop</td></tr></tbody></table>
+  <p><b>Good</b> ≥ 70, <b>Watch</b> 50–69, <b>Risky / avoid</b> &lt; 50. Note: with zero OOS signals the shrinkage gives effective P = 50% (≈ 15 of 20 points), flagged by the “thin OOS sample” badge.</p>
+  <h3>11. Benchmarks — ${A.n}-stock universe (this run)</h3>
+  <table style="max-width:900px"><thead><tr><th class="l ns">Metric</th><th class="ns">In-sample</th><th class="ns">OOS pooled</th></tr></thead><tbody>
+   <tr><td class="l">Buy signals / precision</td><td>${A.IS.low.signals} / ${pct(A.IS.low.precision, 1)}</td><td>${A.OOS.low.signals} / <b>${pct(A.OOS.low.precision, 1)}</b></td></tr>
+   <tr><td class="l">Buy recall · FPR</td><td>${pct(A.IS.low.recall, 1)} · ${pct(A.IS.low.fpr, 2)}</td><td>${pct(A.OOS.low.recall, 1)} · ${pct(A.OOS.low.fpr, 2)}</td></tr>
+   <tr><td class="l">Sell signals / precision</td><td>${A.IS.high.signals} / ${pct(A.IS.high.precision, 1)}</td><td>${A.OOS.high.signals} / <b>${pct(A.OOS.high.precision, 1)}</b></td></tr>
+   <tr><td class="l">Sell recall · FPR</td><td>${pct(A.IS.high.recall, 1)} · ${pct(A.IS.high.fpr, 2)}</td><td>${pct(A.OOS.high.recall, 1)} · ${pct(A.OOS.high.fpr, 2)}</td></tr>
+   <tr><td class="l">Completed trades · open</td><td>${A.IS.trades.n_closed} · ${A.IS.trades.n_open}</td><td>${T.n_closed} · ${T.n_open}</td></tr>
+   <tr><td class="l">Exits: Sell signal / 20-DMA stop</td><td>${pct(A.IS.trades.pct_sell)} / ${pct(A.IS.trades.pct_stop)}</td><td>${pct(T.pct_sell)} / ${pct(T.pct_stop)} (avg ROI ${pct(T.roi_sell)} / ${pct(T.roi_stop)})</td></tr>
+   <tr><td class="l">Win rate · avg ROI / trade · avg hold</td><td>${pct(A.IS.trades.win)} · ${pct(A.IS.trades.avg_roi)} · ${num(A.IS.trades.avg_hold, 0)}d</td><td>${pct(T.win)} · ${pct(T.avg_roi)} · ${num(T.avg_hold, 0)}d</td></tr>
+   <tr><td class="l">Total ROI per stock (incl. open)</td><td>${pct(A.IS.trades.total_roi_per_stock)}</td><td>${pct(T.total_roi_per_stock)}</td></tr></tbody></table>
+  <p class="note">Validated V1 → V2 comparison (same 368 stocks, same windows): buy precision IS 55.3% → 35.1%, OOS 34.1% → 35.3% (V1's IS→OOS gap of 21 pts collapses to ~0); buy recall OOS 30.2% → 37.3%; sell precision OOS 15.2% → 19.1%; sell recall OOS 50.7% → 16.2% (V2 sells far less often, FPR 2.04% → 0.50%). Suitability tiers (V1 formula) Good/Watch/Risky 156/137/75 → 183/140/45 under V2 signals; the V2 8-driver formula above produces the tiers shown on this site.</p>
+  <h3>12. Caveats</h3><ul><li>Small samples per stock (~5–10 pivots per side per fold): individual-stock OOS numbers are noisy, portfolio figures less so.</li><li>Ground-truth pivots are known only in hindsight; the latest pivot is unconfirmed.</li><li>Survivorship: portfolios are today's lists of favourites. Real option prices differ from the Black-Scholes proxy; the 60% capture rule is an approximation.</li><li>The 95% OOS win rate reflects a strongly rising 2025–26 market and the capped-loss option model; it is not a forecast.</li><li>Not investment advice.</li></ul>
+  ${sk ? `<h3>Not analysed (${Object.keys(S.skipped).length})</h3><ul>${sk}</ul>` : ""}</div>`;
+}
+
+/* ---------------- boot ---------------- */
+(async function () {
+  try {
+    const r = await fetch("data/summary.json", { cache: "no-store" });
+    if (!r.ok) throw new Error("summary.json not found");
+    S = await r.json();
+    PORTS = S.portfolios.map(p => [p.id, p.short]).concat([["all", "All"]]);
+    $("#sub").textContent = `${S.rows.length} stocks · 7 portfolios · prices as of ${S.asof} · refreshed ${S.generated}`;
+    $("#tl").innerHTML = S.rows.map(r => `<option value="${esc(disp(r.t))}">`).join("");
+    $("#q").addEventListener("change", e => {
+      const v = e.target.value.trim().toUpperCase(); const r = S.rows.find(x => disp(x.t) === v || x.t === v);
+      if (r) { location.hash = "stock/" + encodeURIComponent(r.t); e.target.value = ""; }
+    });
+    window.addEventListener("hashchange", route);
+    route();
+  } catch (e) { app.innerHTML = `<div id="err">Failed to load data: ${esc(e.message)}</div>`; }
+})();
+</script>
+</body>
+</html>
